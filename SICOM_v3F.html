@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1e3a8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SICOM">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<title>SICOM v5.0 - Droguería Moderna</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<style>
+:root {
+--primary: #1e3a8a;
+--primary-hover: #172554;
+--primary-light: #dbeafe;
+--bg: #f1f5f9;
+--surface: #ffffff;
+--text: #0f172a;
+--text-muted: #64748b;
+--border: #cbd5e1;
+--danger: #dc2626;
+--danger-bg: #fee2e2;
+--warning: #d97706;
+--warning-bg: #fef3c7;
+--success: #16a34a;
+--success-bg: #dcfce7;
+--expired: #7f1d1d;
+--expired-bg: #fecaca;
+--excel: #1d6f42;
+--excel-hover: #14532d;
+--safe-top: env(safe-area-inset-top, 0px);
+--safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* {
+box-sizing: border-box; margin: 0; padding: 0;
+font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+-webkit-tap-highlight-color: transparent;
+-webkit-font-smoothing: antialiased;
+}
+html { height: 100%; overscroll-behavior: none; touch-action: manipulation; }
+body { background-color: var(--bg); color: var(--text); font-size: 16px; min-height: 100vh; min-height: 100dvh; }
+/* LOGIN */
+#login-view { display: flex; min-height: 100vh; min-height: 100dvh;
+background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+justify-content: center; align-items: center; padding: 20px;
+padding-top: calc(20px + var(--safe-top)); padding-bottom: calc(20px + var(--safe-bottom)); }
+.login-box { background: white; padding: 30px 24px; border-radius: 16px; width: 100%; max-width: 400px;
+box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
+.login-box h2 { margin-bottom: 8px; color: var(--primary); text-align: center; font-size: 22px; }
+.login-subtitle { text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 24px; }
+.login-hint { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 16px; font-style: italic; }
+/* APP */
+#app-view { display: none; min-height: 100vh; min-height: 100dvh; flex-direction: column; }
+header { background: var(--primary); color: white; padding: 8px 12px;
+padding-top: calc(8px + var(--safe-top)); display: flex; justify-content: space-between;
+align-items: center; gap: 10px; font-size: 14px; flex-shrink: 0; }
+.header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+button.menu-btn { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 10px;
+background: rgba(255,255,255,0.12); font-size: 22px; line-height: 1; flex-shrink: 0; }
+header .brand { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+header .brand strong { font-size: 16px; }
+header .brand small { opacity: 0.8; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header .user-info { display: flex; align-items: center; gap: 8px; font-size: 12px; flex-shrink: 0; }
+header .user-info #current-user { max-width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header .user-info .logout { color: #fca5a5; font-weight: bold; padding: 6px 10px; border-radius: 6px;
+background: rgba(255,255,255,0.1); border: none; cursor: pointer; font-size: 12px; }
+/* DRAWER */
+#menu-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); opacity: 0;
+pointer-events: none; transition: opacity 0.25s ease; z-index: 1000; }
+#menu-overlay.open { opacity: 1; pointer-events: auto; }
+#drawer { position: fixed; top: 0; left: 0; bottom: 0; width: min(300px, 85vw); background: var(--surface);
+transform: translateX(-100%); transition: transform 0.28s ease; z-index: 1001; display: flex;
+flex-direction: column; box-shadow: 4px 0 24px rgba(0,0,0,0.2); visibility: hidden; }
+#drawer.open { transform: translateX(0); visibility: visible; }
+.drawer-head { background: var(--primary); color: white; padding: 14px 16px;
+padding-top: calc(14px + var(--safe-top)); display: flex; justify-content: space-between;
+align-items: center; flex-shrink: 0; }
+.drawer-head strong { font-size: 17px; display: block; }
+.drawer-head small { opacity: 0.8; font-size: 12px; }
+button.drawer-close { width: 40px; height: 40px; min-height: 40px; padding: 0; font-size: 20px;
+background: rgba(255,255,255,0.12); border-radius: 10px; }
+.drawer-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px 0; }
+.menu-group { border-bottom: 1px solid #e2e8f0; }
+button.menu-group-title { width: 100%; display: flex; justify-content: space-between; align-items: center;
+text-align: left; background: transparent; color: var(--text-muted); border-radius: 0; padding: 14px 16px;
+font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; }
+.menu-group-title .chev { transition: transform 0.2s ease; font-size: 11px; }
+.menu-group.open .menu-group-title .chev { transform: rotate(180deg); }
+.menu-items { max-height: 0; overflow: hidden; transition: max-height 0.25s ease; }
+.menu-group.open .menu-items { max-height: 800px; }
+button.menu-link { width: 100%; display: block; text-align: left; background: transparent; color: var(--text);
+border-radius: 0; border-left: 4px solid transparent; padding: 12px 16px 12px 24px; font-size: 15px; font-weight: 600; }
+button.menu-link.active { background: var(--primary-light); color: var(--primary); border-left-color: var(--primary); }
+.drawer-foot { padding: 12px 16px; padding-bottom: calc(12px + var(--safe-bottom));
+border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted); flex-shrink: 0; }
+main { flex: 1; padding: 16px; padding-bottom: calc(16px + var(--safe-bottom));
+overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.view-section { display: none; }
+.view-section.active { display: block; }
+.clock { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; text-transform: capitalize; }
+/* CARDS */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+padding: 16px; margin-bottom: 16px; }
+.card h3 { font-size: 15px; margin-bottom: 12px; color: var(--primary); border-bottom: 1px solid var(--border);
+padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hint { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+.grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.kpi-card { padding: 12px; border-radius: 10px; border-left: 4px solid var(--primary);
+background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,0.08); min-height: 80px;
+display: flex; flex-direction: column; justify-content: center; }
+.kpi-card.warning { border-left-color: var(--warning); background: var(--warning-bg); }
+.kpi-card.danger { border-left-color: var(--danger); background: var(--danger-bg); }
+.kpi-title { font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: bold; letter-spacing: 0.5px; }
+.kpi-val { font-size: 20px; font-weight: bold; margin-top: 4px; word-break: break-word; }
+.text-warning { color: var(--warning); }
+.text-danger { color: var(--danger); font-weight: bold; }
+.text-success { color: var(--success); font-weight: bold; }
+/* FORM */
+.form-group { margin-bottom: 14px; display: flex; flex-direction: column; gap: 6px; }
+label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+input, select { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px;
+font-size: 16px; background: var(--surface); color: var(--text); width: 100%;
+-webkit-appearance: none; appearance: none; }
+select { background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; padding-right: 40px; }
+input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+input[readonly] { background: #f1f5f9; font-weight: bold; }
+/* BUTTONS */
+button { padding: 12px 20px; border: none; border-radius: 10px; font-size: 14px; font-weight: 600;
+cursor: pointer; color: white; background: var(--primary); min-height: 44px; width: 100%;
+transition: background 0.2s, transform 0.1s; }
+button:active { transform: scale(0.98); }
+button.btn-success { background: var(--success); }
+button.btn-danger { background: var(--danger); }
+button.btn-warning { background: var(--warning); }
+button.btn-excel { background: var(--excel); }
+button.btn-excel:hover { background: var(--excel-hover); }
+button.btn-sm { padding: 6px 12px; font-size: 12px; min-height: 32px; width: auto; }
+.btn-group { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.btn-row button { flex: 1; min-width: 140px; }
+/* TABLE */
+.table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -16px; padding: 0 16px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 500px; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { background: #f8fafc; font-weight: 600; color: var(--text-muted); font-size: 11px; text-transform: uppercase; }
+.badge { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; display: inline-block; }
+.b-danger { background: var(--danger-bg); color: var(--danger); }
+.b-warning { background: var(--warning-bg); color: var(--warning); }
+.b-success { background: var(--success-bg); color: var(--success); }
+.b-expired { background: var(--expired-bg); color: var(--expired); text-decoration: line-through; }
+.b-abc-a { background: #dbeafe; color: #1e40af; }
+.b-abc-b { background: #fef3c7; color: #92400e; }
+.b-abc-c { background: #f1f5f9; color: #475569; }
+/* TOAST */
+#toast { position: fixed; bottom: calc(24px + var(--safe-bottom)); left: 50%;
+transform: translateX(-50%) translateY(200%); background: #1f2937; color: white;
+padding: 14px 20px; border-radius: 12px; font-size: 14px; font-weight: 500;
+box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 9999; max-width: calc(100% - 32px);
+transition: transform 0.3s ease; text-align: center; }
+#toast.show { transform: translateX(-50%) translateY(0); }
+#toast.success { background: var(--success); }
+#toast.error { background: var(--danger); }
+#toast.warning { background: var(--warning); }
+/* ENCUESTA */
+#survey-overlay { position: fixed; inset: 0; background: rgba(15,23,42,.6); display: none;
+align-items: center; justify-content: center; padding: 20px; z-index: 2000; }
+#survey-overlay.open { display: flex; }
+.survey-box { background: var(--surface); border-radius: 16px; padding: 24px; width: 100%; max-width: 380px; text-align: center; }
+.survey-box h4 { color: var(--primary); font-size: 18px; margin-bottom: 4px; }
+.survey-box p { color: var(--text-muted); font-size: 13px; }
+.stars { display: flex; justify-content: center; gap: 4px; margin: 16px 0 6px; }
+button.star { width: 50px; height: 50px; padding: 0; font-size: 34px; line-height: 1; background: transparent; color: #cbd5e1; }
+button.star.on { color: #f59e0b; }
+.star-label { font-size: 13px; color: var(--text-muted); min-height: 18px; margin-bottom: 12px; font-weight: 600; }
+.bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+.bar-row .bar { flex: 1; height: 10px; background: #e2e8f0; border-radius: 6px; overflow: hidden; }
+.bar-row .bar i { display: block; height: 100%; background: #f59e0b; }
+.stars-txt { color: #f59e0b; letter-spacing: 1px; }
+/* MEDIA */
+@media (min-width: 640px) {
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.btn-group { flex-direction: row; }
+button:not(.btn-sm):not(.logout):not(.menu-btn):not(.drawer-close):not(.menu-link):not(.menu-group-title) { width: auto; }
+.login-box { padding: 40px; }
+}
+@media (min-width: 1024px) {
+main { padding: 24px; }
+table { min-width: auto; }
+}
+</style>
+</head>
+<body>
+<!-- LOGIN -->
+<div id="login-view">
+<div class="login-box">
+<h2>SICOM</h2>
+<p class="login-subtitle">Sistema de Control de Inventarios · Droguería Moderna</p>
+<div class="form-group">
+<label for="login-user">Usuario</label>
+<input type="text" id="login-user" autocomplete="username" placeholder="Ingrese su usuario">
+</div>
+<div class="form-group">
+<label for="login-pass">Contraseña</label>
+<input type="password" id="login-pass" autocomplete="current-password" placeholder="Ingrese su contraseña">
+</div>
+<div class="btn-group">
+<button onclick="login()">Ingresar al Sistema</button>
+</div>
+<p class="login-hint">Credenciales de prueba: admin / 123</p>
+</div>
+</div>
+<!-- APP -->
+<div id="app-view">
+<header>
+<div class="header-left">
+<button class="menu-btn" onclick="openMenu()" aria-label="Abrir menú" aria-expanded="false" id="menu-btn">☰</button>
+<div class="brand">
+<strong>SICOM</strong>
+<small id="section-title">Dashboard</small>
+</div>
+</div>
+<div class="user-info">
+<span id="current-user">—</span>
+<button class="logout" onclick="logout()">Salir</button>
+</div>
+</header>
+<div id="menu-overlay" onclick="closeMenu()"></div>
+<aside id="drawer" aria-label="Menú principal">
+<div class="drawer-head">
+<div>
+<strong>SICOM</strong>
+<small>Droguería Moderna</small>
+</div>
+<button class="drawer-close" onclick="closeMenu()" aria-label="Cerrar menú">✕</button>
+</div>
+<div class="drawer-body">
+<div class="menu-group open">
+<button class="menu-group-title" onclick="toggleGroup(this)"><span>Principal</span><span class="chev">▼</span></button>
+<div class="menu-items">
+<button class="menu-link active" data-tab="dashboard" onclick="switchTab('dashboard')">📊 Dashboard</button>
+</div>
+</div>
+<div class="menu-group open">
+<button class="menu-group-title" onclick="toggleGroup(this)"><span>Operaciones</span><span class="chev">▼</span></button>
+<div class="menu-items">
+<button class="menu-link" data-tab="mostrador" onclick="switchTab('mostrador')">💊 Mostrador</button>
+<button class="menu-link" data-tab="recepcion" onclick="switchTab('recepcion')">📦 Recepción</button>
+<button class="menu-link" data-tab="faltantes" onclick="switchTab('faltantes')">📝 Faltantes</button>
+<button class="menu-link" data-tab="satisfaccion" onclick="switchTab('satisfaccion')">⭐ Satisfacción</button>
+</div>
+</div>
+<div class="menu-group open">
+<button class="menu-group-title" onclick="toggleGroup(this)"><span>Inventario</span><span class="chev">▼</span></button>
+<div class="menu-items">
+<button class="menu-link" data-tab="catalogo" onclick="switchTab('catalogo')">📋 Catálogo</button>
+<button class="menu-link" data-tab="kardex" onclick="switchTab('kardex')">📖 Kardex</button>
+<button class="menu-link" data-tab="abc" onclick="switchTab('abc')">📊 Análisis ABC</button>
+</div>
+</div>
+<div class="menu-group open">
+<button class="menu-group-title" onclick="toggleGroup(this)"><span>Catálogos</span><span class="chev">▼</span></button>
+<div class="menu-items">
+<button class="menu-link" data-tab="proveedores" onclick="switchTab('proveedores')">🚚 Proveedores</button>
+</div>
+</div>
+<div class="menu-group open">
+<button class="menu-group-title" onclick="toggleGroup(this)"><span>Sistema</span><span class="chev">▼</span></button>
+<div class="menu-items">
+<button class="menu-link" data-tab="respaldo" onclick="switchTab('respaldo')">💾 Respaldo</button>
+<button class="menu-link" data-tab="configuracion" onclick="switchTab('configuracion')">⚙️ Configuración</button>
+</div>
+</div>
+</div>
+<div class="drawer-foot" id="drawer-user">Sesión: —</div>
+</aside>
+<main id="main-scroll">
+<!-- DASHBOARD -->
+<section id="dashboard" class="view-section active">
+<p class="clock" id="dash-fecha"></p>
+<div class="grid-4">
+<div class="kpi-card"><div class="kpi-title">Ventas Hoy</div><div class="kpi-val" id="kpi-ventas">$0</div></div>
+<div class="kpi-card"><div class="kpi-title">Inventario</div><div class="kpi-val" id="kpi-inventario">$0</div></div>
+<div class="kpi-card warning"><div class="kpi-title">En PR</div><div class="kpi-val text-warning" id="kpi-pr">0</div></div>
+<div class="kpi-card danger"><div class="kpi-title">Alertas Venc.</div><div class="kpi-val text-danger" id="kpi-venc">0</div></div>
+<div class="kpi-card"><div class="kpi-title">Satisfacción</div><div class="kpi-val" id="kpi-sat">—</div></div>
+<div class="kpi-card"><div class="kpi-title">Encuestas</div><div class="kpi-val" id="kpi-enc">0</div></div>
+</div>
+<div class="grid-2" style="margin-top: 16px;">
+<div class="card">
+<h3>🌡️ Semaforización FEFO <button class="btn-sm btn-excel" onclick="exportarFEFOExcel()">📥 Excel</button></h3>
+<div class="table-wrapper"><table id="table-fefo">
+<thead><tr><th>Lote</th><th>Producto</th><th>Vence</th><th>Stock</th><th>Estado</th></tr></thead>
+<tbody></tbody>
+</table></div>
+</div>
+<div class="card">
+<h3>🛒 Sugerencia de Compras <button class="btn-sm btn-excel" onclick="exportarSugerenciaExcel()">📥 Excel</button></h3>
+<div class="table-wrapper"><table id="table-pr">
+<thead><tr><th>Producto</th><th>Stock</th><th>PR</th><th>EOQ</th><th>Sugerido</th></tr></thead>
+<tbody></tbody>
+</table></div>
+</div>
+</div>
+</section>
+<!-- CATÁLOGO -->
+<section id="catalogo" class="view-section">
+<div class="card">
+<h3>➕ Registrar Nuevo Producto</h3>
+<div class="grid-3" style="margin-top: 12px;">
+<div class="form-group">
+<label>Código</label>
+<input type="text" id="cat-codigo" inputmode="numeric" placeholder="Ej: 770315">
+</div>
+<div class="form-group">
+<label>Registro INVIMA</label>
+<input type="text" id="cat-invima" placeholder="Ej: 20084111-2">
+</div>
+<div class="form-group">
+<label>Nombre Comercial</label>
+<input type="text" id="cat-nombre" placeholder="Ej: Azitromicina 500mg">
+</div>
+<div class="form-group">
+<label>Tipo</label>
+<select id="cat-tipo"></select>
+</div>
+<div class="form-group">
+<label>Presentación</label>
+<select id="cat-presentacion"></select>
+</div>
+<div class="form-group">
+<label>Proveedor</label>
+<select id="cat-proveedor"></select>
+</div>
+<div class="form-group">
+<label>Clase ABC (inicial)</label>
+<select id="cat-abc">
+<option value="A">A (Alta)</option>
+<option value="B">B (Media)</option>
+<option value="C" selected>C (Baja)</option>
+</select>
+</div>
+<div class="form-group">
+<label>Punto Reorden</label>
+<input type="number" id="cat-pr" value="2" min="0" inputmode="numeric">
+</div>
+<div class="form-group">
+<label>Precio Venta</label>
+<input type="number" id="cat-precio" inputmode="decimal" placeholder="0" min="0">
+</div>
+</div>
+<button onclick="guardarProducto()">Guardar Producto</button>
+</div>
+<div class="card">
+<h3>📋 Catálogo Maestro <button class="btn-sm btn-excel" onclick="exportarCatalogoExcel()">📥 Excel</button></h3>
+<div class="table-wrapper"><table id="table-productos">
+<thead><tr><th>Código</th><th>Nombre</th><th>Tipo</th><th>Proveedor</th><th>ABC</th><th>PR</th><th>Precio</th></tr></thead>
+<tbody></tbody>
+</table></div>
+</div>
+</section>
+<!-- RECEPCIÓN -->
+<section id="recepcion" class="view-section">
+<div class="card">
+<h3>📦 Ingresar Factura / Nuevo Lote</h3>
+<div class="form-group" style="margin-top: 12px;">
+<label>Buscar Producto</label>
+<input type="text" id="lot-producto-buscar" list="productos-list-recepcion" placeholder="Escriba nombre o código...">
+<datalist id="productos-list-recepcion"></datalist>
+</div>
+<div class="grid-2">
+<div class="form-group"><label>Número de Lote</label><input type="text" id="lot-numero" placeholder="Ej: LT-01"></div>
+<div class="form-group"><label>Vencimiento</label><input type="date" id="lot-vence"></div>
+<div class="form-group"><label>Cantidad</label><input type="number" id="lot-cant" inputmode="numeric" value="1" min="1"></div>
+<div class="form-group"><label>Costo Unitario</label><input type="number" id="lot-costo" inputmode="decimal" placeholder="0" min="0"></div>
+<div class="form-group" style="grid-column: span 2;">
+<label>Ubicación Física</label>
+<select id="lot-ubicacion"></select>
+</div>
+</div>
+<button class="btn-success" onclick="guardarLote()">Confirmar Ingreso al Kardex</button>
+</div>
+<div class="card">
+<h3>🕐 Últimos Ingresos</h3>
+<div class="table-wrapper"><table id="table-ingresos">
+<thead><tr><th>Fecha</th><th>Producto</th><th>Lote</th><th>Ubicación</th><th>Cant</th></tr></thead>
+<tbody></tbody>
+</table></div>
+</div>
+</section>
+<!-- MOSTRADOR -->
+<section id="mostrador" class="view-section">
+<div class="grid-2">
+<div class="card">
+<h3>💊 Dispensación Mostrador</h3>
+<div class="form-group" style="margin-top: 12px;">
+<label>Buscar Producto</label>
+<input type="text" id="ven-producto-buscar" list="productos-list-venta" placeholder="Escriba nombre o código..." oninput="actualizarStockVenta()">
+<datalist id="productos-list-venta"></datalist>
+</div>
+<div class="grid-3">
+<div class="form-group"><label>Stock</label><input type="text" id="ven-stock" readonly></div>
+<div class="form-group"><label>Cantidad</label><input type="number" id="ven-cant" value="1" min="1" inputmode="numeric"></div>
+<div class="form-group">
+<label>Tipo Venta</label>
+<select id="ven-tipo">
+<option value="caja">Caja / Unidad</option>
+<option value="fraccion">Fracción (Sobre/Blíster)</option>
+</select>
+</div>
+</div>
+<div class="btn-group">
+<button onclick="registrarVenta()">✅ Procesar Venta (FEFO)</button>
+<button class="btn-warning" onclick="registrarFaltante()">⚠️ Registrar Faltante</button>
+</div>
+</div>
+<div class="card">
+<h3>🕐 Últimas Ventas <button class="btn-sm btn-excel" onclick="exportarVentasExcel()">📥 Excel</button></h3>
+<div class="table-wrapper"><table id="table-ventas">
+<thead><tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th>Cant</th><th>Total</th><th>Acción</th></tr></thead>
+<tbody></tbody>
+</table></div>
+</div>
+</div>
+</section>
+<!-- FALTANTES -->
+<section id="faltantes" class="view-section">
+<div class="card">
+<h3>📝 Cuaderno Digital de Faltantes <button class="btn-sm btn-excel" onclick="exportarFaltantesExcel()">📥 Excel</button></h3>
+<div class="table-wrapper"><table id="table-faltantes">
+<thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Estado</th><th>Acción</th></tr></thead>
+<tbody></tbody>
+</table></div>
+</div>
+</section>
+<!-- SATISFACCIÓN -->
+<section id="satisfaccion" class="view-section">
+<div class="grid-4">
+<div class="kpi-card"><div class="kpi-title">Promedio</div><div class="kpi-val" id="sat-prom">—</div></div>
+<div class="kpi-card"><div class="kpi-title">Encuestas</div><div class="kpi-val" id="sat-total">0</div></div>
+<div class="kpi-card"><div class="kpi-title">Satisfechos (4-5★)</div><div class="kpi-val text-success" id="sat-pct">—</div></div>
+<div class="kpi-card danger"><div class="kpi-title">Insatisfechos (1-2★)</div><div class="kpi-val text-danger" id="sat-insat">0</div></div>
+</div>
+<div class="card" style="margin-top:16px;">
+<h3>📊 Distribución de calificaciones</h3>
+<div id="sat-dist"></div>
+</div>
+<div class="card">
+<h3>💬 Opiniones de clientes <button class="btn-sm btn-excel" onclick="exportarEncuestasExcel()">📥 Excel</button></h3>
+<div class="table-wrapper"><table id="table-encuestas">
+<thead><tr><th>Fecha</th><th>Producto</th><th>Calificación</th><th>Comentario</th><th>Atendió</th></tr></thead>
+<tbody></tbody>
+</table></div>
+</div>
+</section>
+<!-- KARDEX -->
+<section id="kardex" class="view-section">
+<div class="card">
+<h3>📖 Historial de Movimientos <button class="btn-sm btn-excel" onclick="exportarKardexExcel()">📥 Excel</button></h3>
+<p class="hint">Registro cronológico de todas las entradas y salidas. Esta tabla es la base del motor analítico.</p>
+<div class="table-wrapper"><table id="table-kardex">
+<thead><tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th>Lote</th><th>Cant</th><th>Costo</th><th>Valor</th><th>Usuario</th></tr></thead>
+<tbody></tbody>
+</table></div>
+</div>
+</section>
+<!-- ANÁLISIS ABC -->
+<section id="abc" class="view-section">
+<div class="card">
+<h3>📊 Clasificación ABC (Pareto) <button class="btn-sm btn-excel" onclick="exportarABCExcel()">📥 Excel</button></h3>
+<p class="hint">Basado en el valor monetario de rotación del Kardex. A = 80% del valor, B = 15%, C = 5%.</p>
+<button class="btn-success" onclick="recalcularClasificacionABC(); saveState(); showToast('Clasificación ABC recalculada', 'success');">🔄 Recalcular ABC</button>
+<div class="table-wrapper" style="margin-top: 12px;">
+<table id="table-abc">
+<thead><tr><th>Producto</th><th>Valor Rotación</th><th>% Acum</th><th>Clase</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- PROVEEDORES -->
+<section id="proveedores" class="view-section">
+<div class="card">
+<h3>🚚 Registrar Proveedor</h3>
+<div class="grid-2" style="margin-top: 12px;">
+<div class="form-group"><label>Nombre / Razón Social</label><input type="text" id="prov-nombre" placeholder="Ej: Unidrogas S.A.S."></div>
+<div class="form-group"><label>NIT</label><input type="text" id="prov-nit" placeholder="Ej: 890208788-9"></div>
+<div class="form-group"><label>Teléfono</label><input type="tel" id="prov-telefono" placeholder="Ej: 7235705"></div>
+<div class="form-group"><label>Lead Time (días)</label><input type="number" id="prov-lead" value="1" min="0" inputmode="numeric"></div>
+<div class="form-group"><label>Frecuencia Pedido (días)</label><input type="number" id="prov-frecuencia" value="15" min="1" inputmode="numeric"></div>
+<div class="form-group"><label>Costo de Pedido ($)</label><input type="number" id="prov-costo" value="12000" min="0" inputmode="decimal"></div>
+</div>
+<button class="btn-success" onclick="guardarProveedor()">Guardar Proveedor</button>
+</div>
+<div class="card">
+<h3>📋 Directorio de Proveedores <button class="btn-sm btn-excel" onclick="exportarProveedoresExcel()">📥 Excel</button></h3>
+<div class="table-wrapper"><table id="table-proveedores">
+<thead><tr><th>NIT</th><th>Nombre</th><th>Lead Time</th><th>Frecuencia</th><th>Costo Pedido</th><th>Acción</th></tr></thead>
+<tbody></tbody>
+</table></div>
+</div>
+</section>
+<!-- RESPALDO -->
+<section id="respaldo" class="view-section">
+<div class="card">
+<h3>💾 Respaldo y Restauración</h3>
+<p class="hint">Los datos se guardan solo en este navegador. Exporta un respaldo periódicamente.</p>
+<div class="btn-group">
+<button class="btn-success" onclick="exportarJSON()">⬇️ Exportar Respaldo JSON</button>
+<button onclick="document.getElementById('import-file').click()">⬆️ Importar Respaldo</button>
+<input type="file" id="import-file" accept="application/json" style="display:none" onchange="importarJSON(event)">
+<button class="btn-danger" onclick="borrarTodo()">🗑️ Borrar Todos los Datos</button>
+</div>
+</div>
+<div class="card">
+<h3>📊 Exportar Reportes a Excel</h3>
+<p class="hint">Descarga los datos en formato Excel (.xlsx) para análisis externo.</p>
+<div class="btn-row">
+<button class="btn-excel" onclick="exportarCatalogoExcel()">📋 Catálogo</button>
+<button class="btn-excel" onclick="exportarKardexExcel()">📖 Kardex</button>
+<button class="btn-excel" onclick="exportarVentasExcel()">💊 Ventas</button>
+<button class="btn-excel" onclick="exportarFaltantesExcel()">📝 Faltantes</button>
+</div>
+<div class="btn-row">
+<button class="btn-excel" onclick="exportarABCExcel()">📊 Análisis ABC</button>
+<button class="btn-excel" onclick="exportarEncuestasExcel()">⭐ Satisfacción</button>
+<button class="btn-excel" onclick="exportarProveedoresExcel()">🚚 Proveedores</button>
+<button class="btn-excel" onclick="exportarFEFOExcel()">🌡️ FEFO</button>
+</div>
+<div class="btn-row">
+<button class="btn-excel" onclick="exportarSugerenciaExcel()">🛒 Sugerencia Compras</button>
+<button class="btn-excel" onclick="exportarTodoExcel()" style="background:#0d4f30;font-weight:700">📦 Exportar TODO</button>
+</div>
+</div>
+</section>
+<!-- CONFIGURACIÓN -->
+<section id="configuracion" class="view-section">
+<div class="card">
+<h3>⚙️ Configuración</h3>
+<div class="form-group">
+<label for="cfg-usuario">Nombre del usuario</label>
+<input type="text" id="cfg-usuario" maxlength="40" placeholder="Ej: Andrea">
+</div>
+<button class="btn-success" onclick="guardarConfiguracion()">Guardar cambios</button>
+</div>
+</section>
+</main>
+</div>
+<!-- MODAL ENCUESTA -->
+<div id="survey-overlay">
+<div class="survey-box">
+<h4>¿Cómo fue su atención?</h4>
+<p id="survey-producto"></p>
+<div class="stars" id="survey-stars">
+<button class="star" data-v="1" onclick="pintarEstrellas(1)">★</button>
+<button class="star" data-v="2" onclick="pintarEstrellas(2)">★</button>
+<button class="star" data-v="3" onclick="pintarEstrellas(3)">★</button>
+<button class="star" data-v="4" onclick="pintarEstrellas(4)">★</button>
+<button class="star" data-v="5" onclick="pintarEstrellas(5)">★</button>
+</div>
+<div class="star-label" id="survey-label"></div>
+<div class="form-group">
+<input type="text" id="survey-comentario" maxlength="200" placeholder="Comentario (opcional)">
+</div>
+<div class="btn-group">
+<button class="btn-success" onclick="enviarEncuesta()">Enviar</button>
+<button style="background:#64748b" onclick="cerrarEncuesta()">Omitir</button>
+</div>
+</div>
+</div>
+<div id="toast"></div>
+<script>
+// ============================================
+// UTILIDADES
+// ============================================
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ahoraISO = () => new Date().toISOString();
+const diaLocal = (d = new Date()) => d.toLocaleDateString('en-CA');
+const hoyISO = () => diaLocal();
+const fmtCOP = n => '$' + (n || 0).toLocaleString('es-CO');
+function fmtFechaHora(iso) {
+if (!iso) return '—';
+const d = new Date(iso);
+if (isNaN(d)) return '—';
+return d.toLocaleString('es-CO', {
+day: '2-digit', month: '2-digit', year: 'numeric',
+hour: '2-digit', minute: '2-digit', hour12: true
+});
+}
+function fmtFechaCorta(iso) {
+if (!iso) return '—';
+const d = new Date(iso);
+if (isNaN(d)) return '—';
+return d.toLocaleDateString('es-CO');
+}
+const vigente = l => l.cantidad > 0 && l.vencimiento >= hoyISO();
+// Generador de IDs únicos seguros
+let _idCounter = 0;
+function genId() {
+return Date.now() * 1000 + (++_idCounter);
+}
+// ============================================
+// TOAST
+// ============================================
+let toastTimer;
+function showToast(msg, tipo = 'default') {
+const t = document.getElementById('toast');
+t.textContent = msg;
+t.className = 'show ' + tipo;
+clearTimeout(toastTimer);
+toastTimer = setTimeout(() => t.className = '', 2800);
+if (navigator.vibrate) navigator.vibrate(30);
+}
+// ============================================
+// CONSTANTES LOGÍSTICAS (Marco Teórico)
+// ============================================
+const Z_95 = 1.645;
+const TASA_MANTENIMIENTO_H = 0.20;
+// ============================================
+// ESTADO
+// ============================================
+let state = {
+config: { usuario: 'Admin' },
+proveedores: [],
+tipos: [],
+presentaciones: [],
+ubicaciones: [],
+productos: [],
+lotes: [],
+ventas: [],
+faltantes: [],
+encuestas: [],
+movimientos: []
+};
+const TITULOS = {
+dashboard: 'Dashboard',
+mostrador: 'Mostrador',
+recepcion: 'Recepción',
+faltantes: 'Faltantes',
+satisfaccion: 'Satisfacción',
+catalogo: 'Catálogo',
+kardex: 'Kardex',
+abc: 'Análisis ABC',
+proveedores: 'Proveedores',
+respaldo: 'Respaldo',
+configuracion: 'Configuración'
+};
+// ============================================
+// INICIALIZACIÓN
+// ============================================
+function initData() {
+let saved = null;
+try { saved = localStorage.getItem('sicom_data'); } catch (e) {}
+if (!saved) {
+state = {
+config: { usuario: 'Admin' },
+proveedores: [
+{ id_proveedor: 1, nombre: 'Unidrogas S.A.S.', nit: '890208788-9', telefono: '7235705', email: '', lead_time: 1, frecuencia_pedido: 15, costo_pedido: 12000, descuento_volumen: 0, activo: 1 }
+],
+tipos: ['Medicamento', 'Insumo', 'Producto de consumo'],
+presentaciones: ['Caja x 10', 'Caja x 50', 'Caja x 100', 'Blíster x 10', 'Sobre', 'Unidad', 'Frasco', 'Ampolla', 'Jarabe', 'Crema'],
+ubicaciones: ['Estantería A', 'Estantería B', 'Gavetero Central', 'Vitrina Mostrador', 'Bodega Interna', 'Cuarentena'],
+productos: [
+{ id_producto: 1, codigo: '770315', invima: '20084111-2', nombre: 'Azitromicina 500mg x 3 Tab', id_tipo: 'Medicamento', id_presentacion: 'Caja x 10', id_proveedor: 1, pr: 3, precio: 15000, punto_reorden: 3, stock_seguridad: 1, eoq: 0, clasificacion_abc: 'A', creado: ahoraISO() },
+{ id_producto: 2, codigo: '770656', invima: '19944581-4', nombre: 'Amoxicilina 500mg x 50 Cap', id_tipo: 'Medicamento', id_presentacion: 'Caja x 50', id_proveedor: 1, pr: 2, precio: 65000, punto_reorden: 2, stock_seguridad: 1, eoq: 0, clasificacion_abc: 'A', creado: ahoraISO() }
+],
+lotes: [
+{ id_lote: 1, id_producto: 1, id_ubicacion: 'Estantería A', lote: 'LT-01', vencimiento: '2026-10-30', cantidad: 2, costo: 10357, creado: ahoraISO() },
+{ id_lote: 2, id_producto: 1, id_ubicacion: 'Estantería A', lote: 'LT-02', vencimiento: '2028-05-15', cantidad: 5, costo: 10357, creado: ahoraISO() }
+],
+ventas: [],
+faltantes: [],
+encuestas: [],
+movimientos: []
+};
+saveState();
+} else {
+try { state = JSON.parse(saved); }
+catch (e) { showToast('Datos dañados; reiniciando', 'error'); localStorage.removeItem('sicom_data'); return initData(); }
+// Compatibilidad con versiones anteriores
+state.config = state.config || { usuario: 'Admin' };
+if (!state.config.usuario) state.config.usuario = 'Admin';
+state.proveedores = state.proveedores || [];
+state.tipos = state.tipos && state.tipos.length ? state.tipos : ['Medicamento', 'Insumo', 'Producto de consumo'];
+state.presentaciones = state.presentaciones && state.presentaciones.length ? state.presentaciones : ['Caja x 10', 'Caja x 50', 'Caja x 100', 'Blíster x 10', 'Sobre', 'Unidad', 'Frasco', 'Ampolla', 'Jarabe', 'Crema'];
+state.ubicaciones = state.ubicaciones && state.ubicaciones.length ? state.ubicaciones : ['Estantería A', 'Estantería B', 'Gavetero Central', 'Vitrina Mostrador', 'Bodega Interna', 'Cuarentena'];
+state.productos = (state.productos || []).map(p => ({
+id_producto: p.id_producto || genId(),
+codigo: p.codigo || '',
+invima: p.invima || '',
+nombre: p.nombre || '',
+id_tipo: p.id_tipo || 'Medicamento',
+id_presentacion: p.id_presentacion || 'Unidad',
+id_proveedor: p.id_proveedor || 1,
+pr: p.pr ?? 2,
+precio: p.precio || 0,
+punto_reorden: p.punto_reorden ?? p.pr ?? 2,
+stock_seguridad: p.stock_seguridad || 0,
+eoq: p.eoq || 0,
+clasificacion_abc: p.clasificacion_abc || 'C',
+creado: p.creado || ahoraISO()
+}));
+state.lotes = (state.lotes || []).map(l => ({
+id_lote: l.id_lote || genId(),
+id_producto: l.id_producto,
+id_ubicacion: l.id_ubicacion || 'Estantería A',
+lote: l.lote || '',
+vencimiento: l.vencimiento || '',
+cantidad: l.cantidad || 0,
+costo: l.costo || 0,
+creado: l.creado || ahoraISO()
+}));
+state.ventas = state.ventas || [];
+state.faltantes = (state.faltantes || []).map(f => ({
+id: f.id || genId(),
+id_producto: f.id_producto,
+nombre: f.nombre,
+cantidad: f.cantidad || 1,
+estado: f.estado || 'PENDIENTE',
+creado: f.creado || ahoraISO()
+}));
+state.encuestas = state.encuestas || [];
+state.movimientos = (state.movimientos || []).map(m => ({
+id: m.id || genId(),
+fecha_movimiento: m.fecha_movimiento || m.fecha || ahoraISO(),
+tipo_movimiento: m.tipo_movimiento || m.tipo || 'ENTRADA',
+id_producto: m.id_producto,
+nombreProducto: m.nombreProducto || '',
+lote: m.lote || '',
+cantidad: m.cantidad || 0,
+costo: m.costo || 0,
+valor_total: m.valor_total || (m.cantidad || 0) * (m.costo || 0),
+usuario: m.usuario || 'Admin'
+}));
+}
+}
+function saveState() {
+state.encuestas = state.encuestas || [];
+try {
+localStorage.setItem('sicom_data', JSON.stringify(state));
+} catch (e) { showToast('No se pudo guardar', 'error'); }
+refreshUI();
+}
+// ============================================
+// MOTOR ANALÍTICO
+// ============================================
+function calcularParametrosLogisticos(id_producto) {
+const producto = state.productos.find(p => p.id_producto === id_producto);
+if (!producto) return;
+const proveedor = state.proveedores.find(prov => prov.id_proveedor === producto.id_proveedor);
+if (!proveedor) return;
+const salidas = state.movimientos.filter(m =>
+m.id_producto === id_producto && m.tipo_movimiento === 'SALIDA'
+);
+const demandaDiaria = {};
+salidas.forEach(m => {
+const fecha = (m.fecha_movimiento || '').split('T')[0];
+if (!fecha) return;
+demandaDiaria[fecha] = (demandaDiaria[fecha] || 0) + m.cantidad;
+});
+const valores = Object.values(demandaDiaria);
+const numDias = valores.length;
+if (numDias < 2) {
+// Sin datos suficientes: mantener valores por defecto
+producto.stock_seguridad = producto.stock_seguridad || 0;
+producto.punto_reorden = producto.punto_reorden || producto.pr || 2;
+producto.eoq = producto.eoq || 0;
+return;
+}
+const totalVendidas = valores.reduce((a, b) => a + b, 0);
+const d = totalVendidas / numDias;
+const D = d * 365;
+const sumatoria = valores.reduce((acc, val) => acc + Math.pow(val - d, 2), 0);
+const sigma_d = Math.sqrt(sumatoria / (numDias - 1));
+const L = proveedor.lead_time || 1;
+const S = proveedor.costo_pedido || 0;
+const lotesProducto = state.lotes.filter(l => l.id_producto === id_producto);
+const costoPromedio = lotesProducto.length > 0
+? lotesProducto.reduce((acc, l) => acc + l.costo, 0) / lotesProducto.length
+: producto.precio * 0.7;
+const H = costoPromedio * TASA_MANTENIMIENTO_H;
+const SS = Math.ceil(Z_95 * sigma_d * Math.sqrt(L));
+const PR = Math.ceil((d * L) + SS);
+let EOQ = 0;
+if (H > 0 && S > 0 && D > 0) {
+EOQ = Math.ceil(Math.sqrt((2 * D * S) / H));
+}
+producto.stock_seguridad = SS;
+producto.punto_reorden = PR;
+producto.eoq = EOQ;
+}
+function recalcularClasificacionABC() {
+let valorTotalConsumo = 0;
+const consumoPorProducto = state.productos.map(p => {
+const salidas = state.movimientos.filter(m =>
+m.id_producto === p.id_producto && m.tipo_movimiento === 'SALIDA'
+);
+const valorConsumo = salidas.reduce((acc, m) => acc + (m.valor_total || 0), 0);
+valorTotalConsumo += valorConsumo;
+return { id_producto: p.id_producto, valor: valorConsumo };
+});
+if (valorTotalConsumo === 0) {
+showToast('No hay datos de rotación suficientes para clasificar', 'warning');
+return;
+}
+consumoPorProducto.sort((a, b) => b.valor - a.valor);
+let valorAcumulado = 0;
+consumoPorProducto.forEach(item => {
+valorAcumulado += item.valor;
+const porcentaje = valorAcumulado / valorTotalConsumo;
+const producto = state.productos.find(p => p.id_producto === item.id_producto);
+if (!producto) return;
+if (porcentaje <= 0.80) producto.clasificacion_abc = 'A';
+else if (porcentaje <= 0.95) producto.clasificacion_abc = 'B';
+else producto.clasificacion_abc = 'C';
+});
+}
+function actualizarMotorAnalitico() {
+state.productos.forEach(p => calcularParametrosLogisticos(p.id_producto));
+recalcularClasificacionABC();
+}
+// ============================================
+// LOGIN / LOGOUT
+// ============================================
+let clockTimer;
+function login() {
+const u = document.getElementById('login-user').value.trim();
+const p = document.getElementById('login-pass').value.trim();
+if (u === 'admin' && p === '123') {
+initData();
+document.getElementById('login-view').style.display = 'none';
+document.getElementById('app-view').style.display = 'flex';
+aplicarNombreUsuario();
+poblarSelectoresFijos();
+refreshUI();
+actualizarReloj();
+clearInterval(clockTimer);
+clockTimer = setInterval(actualizarReloj, 30000);
+showToast('Bienvenido, ' + state.config.usuario, 'success');
+} else {
+showToast('Credenciales incorrectas (admin / 123)', 'error');
+}
+}
+function logout() {
+closeMenu();
+clearInterval(clockTimer);
+document.getElementById('app-view').style.display = 'none';
+document.getElementById('login-view').style.display = 'flex';
+document.getElementById('login-user').value = '';
+document.getElementById('login-pass').value = '';
+}
+// ============================================
+// MENÚ LATERAL
+// ============================================
+function openMenu() {
+document.getElementById('drawer').classList.add('open');
+document.getElementById('menu-overlay').classList.add('open');
+document.getElementById('menu-btn').setAttribute('aria-expanded', 'true');
+}
+function closeMenu() {
+document.getElementById('drawer').classList.remove('open');
+document.getElementById('menu-overlay').classList.remove('open');
+document.getElementById('menu-btn').setAttribute('aria-expanded', 'false');
+}
+function toggleGroup(btn) {
+const group = btn.closest('.menu-group');
+const abierto = group.classList.toggle('open');
+btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+// ============================================
+// NAVEGACIÓN
+// ============================================
+function switchTab(tabId) {
+document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+document.querySelectorAll('.menu-link').forEach(n => n.classList.toggle('active', n.dataset.tab === tabId));
+document.getElementById(tabId).classList.add('active');
+document.getElementById('section-title').textContent = TITULOS[tabId] || '';
+document.getElementById('main-scroll').scrollTop = 0;
+if (tabId === 'mostrador' || tabId === 'recepcion') populateDatalists();
+if (tabId === 'catalogo' || tabId === 'recepcion' || tabId === 'proveedores') poblarSelectoresFijos();
+if (tabId === 'configuracion') document.getElementById('cfg-usuario').value = state.config.usuario;
+closeMenu();
+}
+// ============================================
+// CONFIGURACIÓN
+// ============================================
+function aplicarNombreUsuario() {
+const nombre = state.config.usuario || 'Admin';
+document.getElementById('current-user').textContent = nombre;
+document.getElementById('drawer-user').textContent = 'Sesión: ' + nombre;
+}
+function guardarConfiguracion() {
+const nombre = document.getElementById('cfg-usuario').value.trim();
+if (!nombre) return showToast('Escriba un nombre', 'error');
+state.config.usuario = nombre;
+aplicarNombreUsuario();
+saveState();
+showToast('Nombre actualizado', 'success');
+}
+function actualizarReloj() {
+const el = document.getElementById('dash-fecha');
+if (!el) return;
+el.textContent = new Date().toLocaleString('es-CO', {
+weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+hour: 'numeric', minute: '2-digit', hour12: true
+});
+}
+// ============================================
+// HELPERS
+// ============================================
+function getProductoPorTexto(texto) {
+if (!texto) return null;
+const t = texto.trim().toLowerCase();
+return state.productos.find(p =>
+`[${p.codigo}] ${p.nombre}`.toLowerCase() === t ||
+p.codigo.toLowerCase() === t ||
+p.nombre.toLowerCase() === t
+) || null;
+}
+function getStockProducto(id) {
+return state.lotes
+.filter(l => l.id_producto === id && vigente(l))
+.reduce((acc, l) => acc + l.cantidad, 0);
+}
+function poblarSelectoresFijos() {
+const selTipo = document.getElementById('cat-tipo');
+if (selTipo) selTipo.innerHTML = state.tipos.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+const selPres = document.getElementById('cat-presentacion');
+if (selPres) selPres.innerHTML = state.presentaciones.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
+const selProv = document.getElementById('cat-proveedor');
+if (selProv) selProv.innerHTML = state.proveedores.map(p => `<option value="${p.id_proveedor}">${esc(p.nombre)}</option>`).join('');
+const selUbi = document.getElementById('lot-ubicacion');
+if (selUbi) selUbi.innerHTML = state.ubicaciones.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
+}
+// ============================================
+// CRUD PRODUCTOS
+// ============================================
+function guardarProducto() {
+const cod = document.getElementById('cat-codigo').value.trim();
+const inv = document.getElementById('cat-invima').value.trim();
+const nom = document.getElementById('cat-nombre').value.trim();
+const tipo = document.getElementById('cat-tipo').value;
+const pres = document.getElementById('cat-presentacion').value;
+const prov = parseInt(document.getElementById('cat-proveedor').value);
+const abc = document.getElementById('cat-abc').value;
+const prRaw = document.getElementById('cat-pr').value;
+const precioRaw = document.getElementById('cat-precio').value;
+if (!cod || !nom) return showToast('Código y nombre obligatorios', 'error');
+if (state.productos.some(p => p.codigo === cod)) return showToast('Código duplicado', 'error');
+if (inv && state.productos.some(p => p.invima && p.invima === inv)) return showToast('INVIMA duplicado', 'error');
+const pr = prRaw === '' ? 2 : parseInt(prRaw, 10);
+const precio = parseFloat(precioRaw);
+if (isNaN(pr) || pr < 0) return showToast('PR debe ser entero ≥ 0', 'error');
+if (isNaN(precio) || precio < 0) return showToast('Precio inválido', 'error');
+state.productos.push({
+id_producto: genId(),
+codigo: cod, invima: inv, nombre: nom,
+id_tipo: tipo, id_presentacion: pres, id_proveedor: prov,
+pr, precio,
+punto_reorden: pr, stock_seguridad: 0, eoq: 0,
+clasificacion_abc: abc,
+creado: ahoraISO()
+});
+['cat-codigo', 'cat-invima', 'cat-nombre', 'cat-precio'].forEach(id => document.getElementById(id).value = '');
+showToast('Producto guardado', 'success');
+saveState();
+}
+// ============================================
+// CRUD LOTES
+// ============================================
+function guardarLote() {
+const textoProd = document.getElementById('lot-producto-buscar').value;
+const prod = getProductoPorTexto(textoProd);
+const num = document.getElementById('lot-numero').value.trim();
+const ven = document.getElementById('lot-vence').value;
+const cantRaw = document.getElementById('lot-cant').value;
+const costoRaw = document.getElementById('lot-costo').value;
+const ubic = document.getElementById('lot-ubicacion').value;
+if (!prod) return showToast('Seleccione un producto válido', 'error');
+if (!num) return showToast('Número de lote obligatorio', 'error');
+if (!ven) return showToast('Fecha de vencimiento obligatoria', 'error');
+if (ven < hoyISO()) return showToast('No se permiten vencimientos en el pasado', 'error');
+// Validar lote duplicado para el mismo producto
+if (state.lotes.some(l => l.id_producto === prod.id_producto && l.lote === num)) {
+return showToast('Ya existe un lote con ese número para este producto', 'error');
+}
+const cant = parseInt(cantRaw, 10);
+const costo = parseFloat(costoRaw);
+if (isNaN(cant) || cant <= 0) return showToast('Cantidad debe ser entero > 0', 'error');
+if (isNaN(costo) || costo < 0) return showToast('Costo inválido', 'error');
+state.lotes.push({
+id_lote: genId(),
+id_producto: prod.id_producto,
+id_ubicacion: ubic,
+lote: num, vencimiento: ven,
+cantidad: cant, costo,
+creado: ahoraISO()
+});
+state.movimientos.unshift({
+id: genId(),
+fecha_movimiento: ahoraISO(),
+tipo_movimiento: 'ENTRADA',
+id_producto: prod.id_producto,
+nombreProducto: prod.nombre,
+lote: num,
+cantidad: cant,
+costo,
+valor_total: cant * costo,
+usuario: state.config.usuario
+});
+['lot-producto-buscar', 'lot-numero', 'lot-costo'].forEach(id => document.getElementById(id).value = '');
+document.getElementById('lot-cant').value = '1';
+showToast('Lote ingresado al Kardex', 'success');
+actualizarMotorAnalitico();
+saveState();
+}
+// ============================================
+// VENTAS FEFO
+// ============================================
+function registrarVenta() {
+const textoProd = document.getElementById('ven-producto-buscar').value;
+const prod = getProductoPorTexto(textoProd);
+const cantRequerida = parseInt(document.getElementById('ven-cant').value, 10);
+const tipoVenta = document.getElementById('ven-tipo').value;
+if (!prod) return showToast('Seleccione un producto válido', 'error');
+if (isNaN(cantRequerida) || cantRequerida <= 0) return showToast('Cantidad inválida', 'error');
+const stockTotal = getStockProducto(prod.id_producto);
+if (cantRequerida > stockTotal) {
+return showToast(`Stock insuficiente. Solo hay ${stockTotal} unidades vigentes.`, 'error');
+}
+const lotesDisp = state.lotes
+.filter(l => l.id_producto === prod.id_producto && vigente(l))
+.sort((a, b) => a.vencimiento.localeCompare(b.vencimiento));
+let pendiente = cantRequerida;
+const ventaId = genId();
+for (const lote of lotesDisp) {
+if (pendiente === 0) break;
+const desc = Math.min(lote.cantidad, pendiente);
+lote.cantidad -= desc;
+pendiente -= desc;
+state.movimientos.unshift({
+id: genId(),
+fecha_movimiento: ahoraISO(),
+tipo_movimiento: 'SALIDA',
+id_producto: prod.id_producto,
+nombreProducto: prod.nombre,
+lote: lote.lote,
+cantidad: desc,
+costo: lote.costo,
+valor_total: desc * prod.precio,
+usuario: state.config.usuario
+});
+}
+const venta = {
+id: ventaId,
+creado: ahoraISO(),
+id_producto: prod.id_producto,
+nombre: prod.nombre,
+cantidad: cantRequerida,
+tipo_venta: tipoVenta,
+total: cantRequerida * prod.precio
+};
+state.ventas.unshift(venta);
+if (getStockProducto(prod.id_producto) <= prod.punto_reorden) {
+showToast(`⚠️ ${prod.nombre} alcanzó el Punto de Reorden`, 'warning');
+} else {
+showToast('Venta registrada', 'success');
+}
+actualizarStockVenta();
+actualizarMotorAnalitico();
+saveState();
+abrirEncuesta(venta);
+}
+function registrarFaltante() {
+const textoProd = document.getElementById('ven-producto-buscar').value;
+const prod = getProductoPorTexto(textoProd);
+const cant = parseInt(document.getElementById('ven-cant').value, 10);
+if (!prod) return showToast('Seleccione un producto', 'error');
+if (isNaN(cant) || cant <= 0) return showToast('Cantidad inválida', 'error');
+state.faltantes.unshift({
+id: genId(),
+id_producto: prod.id_producto,
+nombre: prod.nombre,
+cantidad: cant,
+estado: 'PENDIENTE',
+creado: ahoraISO()
+});
+showToast('Faltante registrado', 'success');
+saveState();
+}
+function marcarFaltanteAtendido(id) {
+const f = state.faltantes.find(x => x.id === id);
+if (f) {
+f.estado = 'ATENDIDO';
+showToast('Faltante marcado como atendido', 'success');
+saveState();
+}
+}
+// ============================================
+// ENCUESTA DE SATISFACCIÓN
+// ============================================
+let encuestaActual = null, estrellasSel = 0;
+const ETIQ_ESTRELLAS = ['', 'Muy malo', 'Malo', 'Regular', 'Bueno', 'Excelente'];
+function abrirEncuesta(venta) {
+const yaCalificada = (state.encuestas || []).some(e => e.id_venta === venta.id);
+if (yaCalificada) {
+showToast('Esta venta ya fue calificada', 'warning');
+return;
+}
+encuestaActual = venta;
+document.getElementById('survey-producto').textContent = venta.nombre;
+document.getElementById('survey-comentario').value = '';
+pintarEstrellas(0);
+document.getElementById('survey-overlay').classList.add('open');
+}
+function abrirEncuestaPorId(id) {
+const venta = state.ventas.find(v => v.id === id);
+if (venta) abrirEncuesta(venta);
+}
+function pintarEstrellas(n) {
+estrellasSel = n;
+document.querySelectorAll('#survey-stars .star').forEach(b =>
+b.classList.toggle('on', Number(b.dataset.v) <= n));
+document.getElementById('survey-label').textContent = ETIQ_ESTRELLAS[n] || 'Toque una estrella';
+}
+function cerrarEncuesta() {
+document.getElementById('survey-overlay').classList.remove('open');
+encuestaActual = null;
+}
+function enviarEncuesta() {
+if (!estrellasSel) return showToast('Seleccione una calificación', 'warning');
+if (!encuestaActual) return;
+state.encuestas.unshift({
+id: genId(),
+creado: ahoraISO(),
+id_venta: encuestaActual.id,
+id_producto: encuestaActual.id_producto,
+nombre: encuestaActual.nombre,
+calificacion: estrellasSel,
+comentario: document.getElementById('survey-comentario').value.trim().slice(0, 200),
+usuario: state.config.usuario
+});
+const esBaja = estrellasSel <= 2;
+cerrarEncuesta();
+if (esBaja) {
+showToast('⚠️ Cliente insatisfecho. Revisar caso.', 'warning');
+} else {
+showToast('¡Gracias por su calificación!', 'success');
+}
+saveState();
+}
+function renderSatisfaccion() {
+const enc = state.encuestas || [];
+const n = enc.length;
+const prom = n ? enc.reduce((a, e) => a + e.calificacion, 0) / n : 0;
+const sat = enc.filter(e => e.calificacion >= 4).length;
+const insat = enc.filter(e => e.calificacion <= 2).length;
+const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+set('kpi-sat', n ? prom.toFixed(1) + ' ★' : '—');
+set('kpi-enc', n);
+set('sat-prom', n ? prom.toFixed(2) + ' ★' : '—');
+set('sat-total', n);
+set('sat-pct', n ? Math.round(sat / n * 100) + '%' : '—');
+set('sat-insat', insat);
+const dist = document.getElementById('sat-dist');
+if (dist) dist.innerHTML = [5, 4, 3, 2, 1].map(s => {
+const c = enc.filter(e => e.calificacion === s).length;
+const pct = n ? (c / n) * 100 : 0;
+return `<div class="bar-row"><span style="width:28px">${s} ★</span>
+<div class="bar"><i style="width:${pct}%"></i></div>
+<span style="width:28px;text-align:right">${c}</span></div>`;
+}).join('');
+const tb = document.getElementById('table-encuestas');
+if (tb) tb.querySelector('tbody').innerHTML = enc.slice(0, 100).map(e => `<tr>
+<td>${fmtFechaHora(e.creado)}</td>
+<td>${esc(e.nombre)}</td>
+<td><span class="stars-txt">${'★'.repeat(e.calificacion)}${'☆'.repeat(5 - e.calificacion)}</span></td>
+<td style="white-space:normal;min-width:160px">${esc(e.comentario) || '—'}</td>
+<td>${esc(e.usuario)}</td>
+</tr>`).join('');
+}
+// ============================================
+// CRUD PROVEEDORES
+// ============================================
+function guardarProveedor() {
+const nombre = document.getElementById('prov-nombre').value.trim();
+const nit = document.getElementById('prov-nit').value.trim();
+const tel = document.getElementById('prov-telefono').value.trim();
+const lead = parseInt(document.getElementById('prov-lead').value, 10);
+const frec = parseInt(document.getElementById('prov-frecuencia').value, 10);
+const costo = parseFloat(document.getElementById('prov-costo').value);
+if (!nombre) return showToast('Nombre obligatorio', 'error');
+if (nit && state.proveedores.some(p => p.nit && p.nit === nit)) return showToast('NIT duplicado', 'error');
+if (isNaN(lead) || lead < 0) return showToast('Lead Time inválido', 'error');
+if (isNaN(frec) || frec < 1) return showToast('Frecuencia inválida', 'error');
+if (isNaN(costo) || costo < 0) return showToast('Costo inválido', 'error');
+state.proveedores.push({
+id_proveedor: genId(),
+nombre, nit, telefono: tel,
+email: '', lead_time: lead,
+frecuencia_pedido: frec, costo_pedido: costo,
+descuento_volumen: 0, activo: 1
+});
+['prov-nombre', 'prov-nit', 'prov-telefono'].forEach(id => document.getElementById(id).value = '');
+showToast('Proveedor guardado', 'success');
+poblarSelectoresFijos();
+actualizarMotorAnalitico();
+saveState();
+}
+// ============================================
+// DATALISTS
+// ============================================
+let _datalistsDirty = true;
+function markDatalistsDirty() { _datalistsDirty = true; }
+function populateDatalists() {
+if (!_datalistsDirty) return;
+const html = state.productos.map(p =>
+`<option value="[${esc(p.codigo)}] ${esc(p.nombre)}"></option>`
+).join('');
+const a = document.getElementById('productos-list-recepcion');
+const b = document.getElementById('productos-list-venta');
+if (a) a.innerHTML = html;
+if (b) b.innerHTML = html;
+_datalistsDirty = false;
+}
+function actualizarStockVenta() {
+const prod = getProductoPorTexto(document.getElementById('ven-producto-buscar').value);
+document.getElementById('ven-stock').value = prod ? getStockProducto(prod.id_producto) : '';
+}
+// ============================================
+// RESPALDO
+// ============================================
+function exportarJSON() {
+const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+const url = URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = url;
+a.download = `sicom_respaldo_${hoyISO()}.json`;
+a.click();
+URL.revokeObjectURL(url);
+showToast('Respaldo descargado', 'success');
+}
+function importarJSON(ev) {
+const file = ev.target.files[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = e => {
+try {
+const data = JSON.parse(e.target.result);
+if (!data || typeof data !== 'object') throw new Error('Formato inválido');
+// Validación básica de estructura
+const camposRequeridos = ['config', 'productos', 'lotes', 'movimientos'];
+const tieneCampos = camposRequeridos.some(c => Array.isArray(data[c]) || (c === 'config' && typeof data[c] === 'object'));
+if (!tieneCampos && Object.keys(data).length === 0) throw new Error('Archivo vacío');
+state = Object.assign({
+config: { usuario: 'Admin' },
+proveedores: [], tipos: [], presentaciones: [], ubicaciones: [],
+productos: [], lotes: [], ventas: [], faltantes: [], encuestas: [], movimientos: []
+}, data);
+actualizarMotorAnalitico();
+saveState();
+showToast('Respaldo importado', 'success');
+} catch (err) { showToast('Archivo inválido: ' + err.message, 'error'); }
+};
+reader.readAsText(file);
+ev.target.value = '';
+}
+function borrarTodo() {
+if (!confirm('¿Borrar TODOS los datos? Esta acción no se puede deshacer.')) return;
+localStorage.removeItem('sicom_data');
+state = {
+config: { usuario: 'Admin' },
+proveedores: [], tipos: ['Medicamento', 'Insumo', 'Producto de consumo'],
+presentaciones: ['Caja x 10', 'Caja x 50', 'Caja x 100', 'Blíster x 10', 'Sobre', 'Unidad', 'Frasco', 'Ampolla', 'Jarabe', 'Crema'],
+ubicaciones: ['Estantería A', 'Estantería B', 'Gavetero Central', 'Vitrina Mostrador', 'Bodega Interna', 'Cuarentena'],
+productos: [], lotes: [], ventas: [], faltantes: [], encuestas: [], movimientos: []
+};
+poblarSelectoresFijos();
+saveState();
+showToast('Datos eliminados', 'warning');
+}
+// ============================================
+// EXPORTACIÓN A EXCEL (SheetJS)
+// ============================================
+function checkXLSX() {
+if (typeof XLSX === 'undefined') {
+showToast('Librería Excel no cargada. Recargue la página.', 'error');
+return false;
+}
+return true;
+}
+function descargarExcel(wsData, nombreHoja, nombreArchivo) {
+if (!checkXLSX()) return;
+try {
+const wb = XLSX.utils.book_new();
+const ws = XLSX.utils.aoa_to_sheet(wsData);
+// Ajustar anchos de columna
+const colWidths = wsData[0].map((_, i) => {
+let max = String(wsData[0][i] || '').length;
+for (let r = 1; r < wsData.length; r++) {
+const cell = wsData[r] && wsData[r][i];
+const len = String(cell ?? '').length;
+if (len > max) max = len;
+}
+return { wch: Math.min(Math.max(max + 2, 10), 40) };
+});
+ws['!cols'] = colWidths;
+XLSX.utils.book_append_sheet(wb, ws, nombreHoja);
+XLSX.writeFile(wb, nombreArchivo);
+showToast('Excel descargado: ' + nombreArchivo, 'success');
+} catch (e) {
+showToast('Error al generar Excel: ' + e.message, 'error');
+}
+}
+function descargarExcelMulti(sheets, nombreArchivo) {
+if (!checkXLSX()) return;
+try {
+const wb = XLSX.utils.book_new();
+sheets.forEach(({ name, data }) => {
+const ws = XLSX.utils.aoa_to_sheet(data);
+const colWidths = data[0].map((_, i) => {
+let max = String(data[0][i] || '').length;
+for (let r = 1; r < data.length; r++) {
+const cell = data[r] && data[r][i];
+const len = String(cell ?? '').length;
+if (len > max) max = len;
+}
+return { wch: Math.min(Math.max(max + 2, 10), 40) };
+});
+ws['!cols'] = colWidths;
+XLSX.utils.book_append_sheet(wb, ws, name);
+});
+XLSX.writeFile(wb, nombreArchivo);
+showToast('Excel descargado: ' + nombreArchivo, 'success');
+} catch (e) {
+showToast('Error al generar Excel: ' + e.message, 'error');
+}
+}
+function nombreArchivoExcel(prefijo) {
+return `SICOM_${prefijo}_${hoyISO()}.xlsx`;
+}
+// 1. Catálogo
+function exportarCatalogoExcel() {
+if (!state.productos.length) return showToast('No hay productos para exportar', 'warning');
+const data = [['Código', 'INVIMA', 'Nombre', 'Tipo', 'Presentación', 'Proveedor', 'Clase ABC', 'Punto Reorden', 'Stock Seguridad', 'EOQ', 'Precio Venta', 'Fecha Creación']];
+state.productos.forEach(p => {
+const prov = state.proveedores.find(x => x.id_proveedor === p.id_proveedor);
+data.push([
+p.codigo, p.invima, p.nombre, p.id_tipo, p.id_presentacion,
+prov ? prov.nombre : '—', p.clasificacion_abc, p.punto_reorden,
+p.stock_seguridad, p.eoq, p.precio, fmtFechaCorta(p.creado)
+]);
+});
+descargarExcel(data, 'Catálogo', nombreArchivoExcel('Catalogo'));
+}
+// 2. Kardex
+function exportarKardexExcel() {
+if (!state.movimientos.length) return showToast('No hay movimientos para exportar', 'warning');
+const data = [['Fecha', 'Tipo', 'Producto', 'Lote', 'Cantidad', 'Costo Unit.', 'Valor Total', 'Usuario']];
+state.movimientos.forEach(m => {
+data.push([
+fmtFechaHora(m.fecha_movimiento), m.tipo_movimiento, m.nombreProducto,
+m.lote, m.cantidad, m.costo, m.valor_total, m.usuario
+]);
+});
+descargarExcel(data, 'Kardex', nombreArchivoExcel('Kardex'));
+}
+// 3. Ventas
+function exportarVentasExcel() {
+if (!state.ventas.length) return showToast('No hay ventas para exportar', 'warning');
+const data = [['Fecha', 'Producto', 'Tipo Venta', 'Cantidad', 'Total', 'Calificación', 'Comentario']];
+state.ventas.forEach(v => {
+const enc = (state.encuestas || []).find(e => e.id_venta === v.id);
+data.push([
+fmtFechaHora(v.creado), v.nombre, v.tipo_venta || 'caja',
+v.cantidad, v.total,
+enc ? enc.calificacion + '★' : 'Sin calificar',
+enc ? (enc.comentario || '—') : '—'
+]);
+});
+descargarExcel(data, 'Ventas', nombreArchivoExcel('Ventas'));
+}
+// 4. Faltantes
+function exportarFaltantesExcel() {
+if (!state.faltantes.length) return showToast('No hay faltantes para exportar', 'warning');
+const data = [['Fecha', 'Producto', 'Cantidad', 'Estado']];
+state.faltantes.forEach(f => {
+data.push([fmtFechaHora(f.creado), f.nombre, f.cantidad, f.estado]);
+});
+descargarExcel(data, 'Faltantes', nombreArchivoExcel('Faltantes'));
+}
+// 5. Análisis ABC
+function exportarABCExcel() {
+if (!state.productos.length) return showToast('No hay productos para exportar', 'warning');
+let valorTotal = 0;
+const consumos = state.productos.map(p => {
+const val = state.movimientos
+.filter(m => m.id_producto === p.id_producto && m.tipo_movimiento === 'SALIDA')
+.reduce((acc, m) => acc + (m.valor_total || 0), 0);
+valorTotal += val;
+return { prod: p, valor: val };
+}).sort((a, b) => b.valor - a.valor);
+const data = [['Producto', 'Código', 'Valor Rotación', '% Individual', '% Acumulado', 'Clase ABC']];
+let acum = 0;
+consumos.forEach(c => {
+acum += c.valor;
+const pctInd = valorTotal > 0 ? (c.valor / valorTotal) * 100 : 0;
+const pctAcum = valorTotal > 0 ? (acum / valorTotal) * 100 : 0;
+data.push([
+c.prod.nombre, c.prod.codigo, c.valor,
+pctInd.toFixed(2) + '%', pctAcum.toFixed(2) + '%',
+c.prod.clasificacion_abc || 'C'
+]);
+});
+descargarExcel(data, 'ABC', nombreArchivoExcel('ABC'));
+}
+// 6. Encuestas / Satisfacción
+function exportarEncuestasExcel() {
+if (!state.encuestas.length) return showToast('No hay encuestas para exportar', 'warning');
+const data = [['Fecha', 'Producto', 'Calificación', 'Etiqueta', 'Comentario', 'Atendió']];
+state.encuestas.forEach(e => {
+data.push([
+fmtFechaHora(e.creado), e.nombre, e.calificacion + '★',
+ETIQ_ESTRELLAS[e.calificacion] || '', e.comentario || '—', e.usuario
+]);
+});
+// Agregar fila de resumen
+const n = state.encuestas.length;
+const prom = state.encuestas.reduce((a, e) => a + e.calificacion, 0) / n;
+data.push([]);
+data.push(['RESUMEN', '', '', '', '', '']);
+data.push(['Total encuestas', n, '', '', '', '']);
+data.push(['Promedio', prom.toFixed(2), '', '', '', '']);
+data.push(['Satisfechos (4-5★)', state.encuestas.filter(e => e.calificacion >= 4).length, '', '', '', '']);
+data.push(['Insatisfechos (1-2★)', state.encuestas.filter(e => e.calificacion <= 2).length, '', '', '', '']);
+descargarExcel(data, 'Satisfacción', nombreArchivoExcel('Satisfaccion'));
+}
+// 7. Proveedores
+function exportarProveedoresExcel() {
+if (!state.proveedores.length) return showToast('No hay proveedores para exportar', 'warning');
+const data = [['NIT', 'Nombre', 'Teléfono', 'Lead Time (días)', 'Frecuencia (días)', 'Costo Pedido']];
+state.proveedores.forEach(p => {
+data.push([p.nit, p.nombre, p.telefono, p.lead_time, p.frecuencia_pedido, p.costo_pedido]);
+});
+descargarExcel(data, 'Proveedores', nombreArchivoExcel('Proveedores'));
+}
+// 8. FEFO
+function exportarFEFOExcel() {
+const lotesConStock = state.lotes.filter(l => l.cantidad > 0);
+if (!lotesConStock.length) return showToast('No hay lotes con stock', 'warning');
+const hoyDate = new Date(hoyISO() + 'T00:00:00');
+const data = [['Lote', 'Producto', 'Código', 'Vencimiento', 'Días Restantes', 'Stock', 'Costo Unit.', 'Valor Total', 'Estado']];
+lotesConStock
+.sort((a, b) => a.vencimiento.localeCompare(b.vencimiento))
+.forEach(l => {
+const p = state.productos.find(x => x.id_producto === l.id_producto);
+if (!p) return;
+const fv = new Date(l.vencimiento + 'T00:00:00');
+const diffDays = Math.round((fv - hoyDate) / 86400000);
+let estado;
+if (diffDays < 0) estado = 'VENCIDO';
+else if (diffDays <= 7) estado = 'CRÍTICO';
+else if (diffDays <= 30) estado = 'PREVENTIVO';
+else estado = 'ÓPTIMO';
+data.push([
+l.lote, p.nombre, p.codigo, l.vencimiento, diffDays,
+l.cantidad, l.costo, l.cantidad * l.costo, estado
+]);
+});
+descargarExcel(data, 'FEFO', nombreArchivoExcel('FEFO'));
+}
+// 9. Sugerencia de Compras
+function exportarSugerenciaExcel() {
+const productosPR = [];
+state.productos.forEach(p => {
+const stock = getStockProducto(p.id_producto);
+if (stock <= p.punto_reorden) {
+const sugerido = p.eoq > 0 ? p.eoq : Math.max(p.punto_reorden * 2 - stock, 1);
+const prov = state.proveedores.find(x => x.id_proveedor === p.id_proveedor);
+productosPR.push({ p, stock, sugerido, prov });
+}
+});
+if (!productosPR.length) return showToast('No hay productos bajo punto de reorden', 'warning');
+const data = [['Producto', 'Código', 'Stock Actual', 'Punto Reorden', 'Stock Seguridad', 'EOQ', 'Sugerido', 'Proveedor', 'Valor Estimado']];
+productosPR.forEach(({ p, stock, sugerido, prov }) => {
+data.push([
+p.nombre, p.codigo, stock, p.punto_reorden, p.stock_seguridad,
+p.eoq || '—', sugerido, prov ? prov.nombre : '—',
+sugerido * p.precio
+]);
+});
+descargarExcel(data, 'Sugerencia Compras', nombreArchivoExcel('SugerenciaCompras'));
+}
+// 10. Exportar TODO en un solo archivo con múltiples hojas
+function exportarTodoExcel() {
+if (!checkXLSX()) return;
+const sheets = [];
+// Hoja 1: Catálogo
+if (state.productos.length) {
+const data = [['Código', 'INVIMA', 'Nombre', 'Tipo', 'Presentación', 'Proveedor', 'ABC', 'PR', 'Precio']];
+state.productos.forEach(p => {
+const prov = state.proveedores.find(x => x.id_proveedor === p.id_proveedor);
+data.push([p.codigo, p.invima, p.nombre, p.id_tipo, p.id_presentacion, prov ? prov.nombre : '—', p.clasificacion_abc, p.punto_reorden, p.precio]);
+});
+sheets.push({ name: 'Catálogo', data });
+}
+// Hoja 2: Kardex
+if (state.movimientos.length) {
+const data = [['Fecha', 'Tipo', 'Producto', 'Lote', 'Cant', 'Costo', 'Valor', 'Usuario']];
+state.movimientos.forEach(m => data.push([fmtFechaHora(m.fecha_movimiento), m.tipo_movimiento, m.nombreProducto, m.lote, m.cantidad, m.costo, m.valor_total, m.usuario]));
+sheets.push({ name: 'Kardex', data });
+}
+// Hoja 3: Ventas
+if (state.ventas.length) {
+const data = [['Fecha', 'Producto', 'Tipo', 'Cant', 'Total']];
+state.ventas.forEach(v => data.push([fmtFechaHora(v.creado), v.nombre, v.tipo_venta, v.cantidad, v.total]));
+sheets.push({ name: 'Ventas', data });
+}
+// Hoja 4: Faltantes
+if (state.faltantes.length) {
+const data = [['Fecha', 'Producto', 'Cant', 'Estado']];
+state.faltantes.forEach(f => data.push([fmtFechaHora(f.creado), f.nombre, f.cantidad, f.estado]));
+sheets.push({ name: 'Faltantes', data });
+}
+// Hoja 5: Encuestas
+if (state.encuestas.length) {
+const data = [['Fecha', 'Producto', 'Calif', 'Comentario', 'Atendió']];
+state.encuestas.forEach(e => data.push([fmtFechaHora(e.creado), e.nombre, e.calificacion, e.comentario, e.usuario]));
+sheets.push({ name: 'Satisfacción', data });
+}
+// Hoja 6: Proveedores
+if (state.proveedores.length) {
+const data = [['NIT', 'Nombre', 'Teléfono', 'Lead Time', 'Frecuencia', 'Costo Pedido']];
+state.proveedores.forEach(p => data.push([p.nit, p.nombre, p.telefono, p.lead_time, p.frecuencia_pedido, p.costo_pedido]));
+sheets.push({ name: 'Proveedores', data });
+}
+// Hoja 7: FEFO
+const lotesConStock = state.lotes.filter(l => l.cantidad > 0);
+if (lotesConStock.length) {
+const hoyDate = new Date(hoyISO() + 'T00:00:00');
+const data = [['Lote', 'Producto', 'Vence', 'Días', 'Stock', 'Estado']];
+lotesConStock.sort((a, b) => a.vencimiento.localeCompare(b.vencimiento)).forEach(l => {
+const p = state.productos.find(x => x.id_producto === l.id_producto);
+if (!p) return;
+const diffDays = Math.round((new Date(l.vencimiento + 'T00:00:00') - hoyDate) / 86400000);
+let estado = diffDays < 0 ? 'VENCIDO' : diffDays <= 7 ? 'CRÍTICO' : diffDays <= 30 ? 'PREVENTIVO' : 'ÓPTIMO';
+data.push([l.lote, p.nombre, l.vencimiento, diffDays, l.cantidad, estado]);
+});
+sheets.push({ name: 'FEFO', data });
+}
+// Hoja 8: Dashboard KPIs
+const hoy = hoyISO();
+const totalVentasHoy = state.ventas.filter(v => v.creado && diaLocal(new Date(v.creado)) === hoy).reduce((a, v) => a + v.total, 0);
+const valorInv = state.lotes.filter(vigente).reduce((a, l) => a + (l.cantidad * l.costo), 0);
+const nEnc = state.encuestas.length;
+const promEnc = nEnc ? (state.encuestas.reduce((a, e) => a + e.calificacion, 0) / nEnc).toFixed(2) : '—';
+sheets.push({
+name: 'Dashboard',
+data: [
+['KPI', 'Valor'],
+['Fecha del reporte', new Date().toLocaleString('es-CO')],
+['Usuario', state.config.usuario],
+['Ventas del día', totalVentasHoy],
+['Valor inventario (costo)', valorInv],
+['Total productos', state.productos.length],
+['Total lotes activos', state.lotes.filter(vigente).length],
+['Total movimientos', state.movimientos.length],
+['Total ventas', state.ventas.length],
+['Total faltantes', state.faltantes.length],
+['Encuestas realizadas', nEnc],
+['Promedio satisfacción', promEnc],
+['Productos bajo PR', state.productos.filter(p => getStockProducto(p.id_producto) <= p.punto_reorden).length]
+]
+});
+if (!sheets.length) return showToast('No hay datos para exportar', 'warning');
+descargarExcelMulti(sheets, nombreArchivoExcel('ReporteCompleto'));
+}
+// ============================================
+// REFRESH UI
+// ============================================
+function refreshUI() {
+const hoy = hoyISO();
+// Marcar datalists como sucios para regenerar en próxima apertura
+markDatalistsDirty();
+// Catálogo
+const tbProd = document.getElementById('table-productos');
+if (tbProd) tbProd.querySelector('tbody').innerHTML = state.productos.map(p => {
+const prov = state.proveedores.find(x => x.id_proveedor === p.id_proveedor);
+const claseABC = p.clasificacion_abc || 'C';
+return `<tr>
+<td>${esc(p.codigo)}</td>
+<td>${esc(p.nombre)}</td>
+<td>${esc(p.id_tipo)}</td>
+<td>${prov ? esc(prov.nombre) : '—'}</td>
+<td><span class="badge b-abc-${claseABC.toLowerCase()}">${claseABC}</span></td>
+<td>${p.punto_reorden}</td>
+<td>${fmtCOP(p.precio)}</td>
+</tr>`;
+}).join('');
+// Ingresos recientes
+const tbIng = document.getElementById('table-ingresos');
+if (tbIng) tbIng.querySelector('tbody').innerHTML =
+state.lotes.slice().sort((a, b) => (b.id_lote || 0) - (a.id_lote || 0)).slice(0, 5).map(l => {
+const p = state.productos.find(x => x.id_producto === l.id_producto);
+return `<tr>
+<td>${fmtFechaHora(l.creado)}</td>
+<td>${p ? esc(p.nombre) : '—'}</td>
+<td>${esc(l.lote)}</td>
+<td>${esc(l.id_ubicacion)}</td>
+<td>${l.cantidad}</td>
+</tr>`;
+}).join('');
+// Ventas con botón de calificar manual
+const tbVen = document.getElementById('table-ventas');
+if (tbVen) tbVen.querySelector('tbody').innerHTML =
+state.ventas.slice(0, 5).map(v => {
+const yaCalificada = (state.encuestas || []).some(e => e.id_venta === v.id);
+const btnHtml = yaCalificada
+? '<span class="badge b-success">Calificada</span>'
+: `<button class="btn-sm btn-success" onclick="abrirEncuestaPorId(${v.id})">Calificar</button>`;
+return `<tr>
+<td>${fmtFechaHora(v.creado)}</td>
+<td>${esc(v.nombre)}</td>
+<td>${esc(v.tipo_venta || 'caja')}</td>
+<td>${v.cantidad}</td>
+<td>${fmtCOP(v.total)}</td>
+<td>${btnHtml}</td>
+</tr>`;
+}).join('');
+// Faltantes
+const tbFal = document.getElementById('table-faltantes');
+if (tbFal) tbFal.querySelector('tbody').innerHTML =
+state.faltantes.map(f => {
+const badge = f.estado === 'ATENDIDO'
+? `<span class="badge b-success">ATENDIDO</span>`
+: `<span class="badge b-warning">PENDIENTE</span>`;
+const accion = f.estado === 'PENDIENTE'
+? `<button class="btn-sm btn-success" onclick="marcarFaltanteAtendido(${f.id})">Atender</button>`
+: '—';
+return `<tr><td>${fmtFechaHora(f.creado)}</td><td>${esc(f.nombre)}</td><td>${f.cantidad}</td><td>${badge}</td><td>${accion}</td></tr>`;
+}).join('');
+// Kardex
+const tbKar = document.getElementById('table-kardex');
+if (tbKar) tbKar.querySelector('tbody').innerHTML =
+state.movimientos.slice(0, 200).map(m => {
+const clase = m.tipo_movimiento === 'ENTRADA' ? 'b-success' :
+m.tipo_movimiento === 'SALIDA' ? 'b-warning' : 'b-danger';
+return `<tr>
+<td>${fmtFechaHora(m.fecha_movimiento)}</td>
+<td><span class="badge ${clase}">${esc(m.tipo_movimiento)}</span></td>
+<td>${esc(m.nombreProducto)}</td>
+<td>${esc(m.lote)}</td>
+<td>${m.cantidad}</td>
+<td>${fmtCOP(m.costo)}</td>
+<td>${fmtCOP(m.valor_total)}</td>
+<td>${esc(m.usuario)}</td>
+</tr>`;
+}).join('');
+// Análisis ABC
+const tbABC = document.getElementById('table-abc');
+if (tbABC) {
+let valorTotal = 0;
+const consumos = state.productos.map(p => {
+const val = state.movimientos
+.filter(m => m.id_producto === p.id_producto && m.tipo_movimiento === 'SALIDA')
+.reduce((acc, m) => acc + (m.valor_total || 0), 0);
+valorTotal += val;
+return { prod: p, valor: val };
+}).sort((a, b) => b.valor - a.valor);
+let acum = 0;
+tbABC.querySelector('tbody').innerHTML = consumos.map(c => {
+acum += c.valor;
+const pct = valorTotal > 0 ? (acum / valorTotal) * 100 : 0;
+const clase = c.prod.clasificacion_abc || 'C';
+return `<tr>
+<td>${esc(c.prod.nombre)}</td>
+<td>${fmtCOP(c.valor)}</td>
+<td>${pct.toFixed(1)}%</td>
+<td><span class="badge b-abc-${clase.toLowerCase()}">${clase}</span></td>
+</tr>`;
+}).join('');
+}
+// Proveedores
+const tbProv = document.getElementById('table-proveedores');
+if (tbProv) tbProv.querySelector('tbody').innerHTML =
+state.proveedores.map(p => `<tr>
+<td>${esc(p.nit)}</td>
+<td>${esc(p.nombre)}</td>
+<td>${p.lead_time} día(s)</td>
+<td>${p.frecuencia_pedido} días</td>
+<td>${fmtCOP(p.costo_pedido)}</td>
+<td>—</td>
+</tr>`).join('');
+// KPIs
+const totalVentasHoy = state.ventas
+.filter(v => v.creado && diaLocal(new Date(v.creado)) === hoy)
+.reduce((acc, v) => acc + v.total, 0);
+document.getElementById('kpi-ventas').textContent = fmtCOP(totalVentasHoy);
+const valorCosto = state.lotes
+.filter(vigente)
+.reduce((acc, l) => acc + (l.cantidad * l.costo), 0);
+document.getElementById('kpi-inventario').textContent = fmtCOP(valorCosto);
+// PR con EOQ
+let prCount = 0, tbodyPR = '';
+state.productos.forEach(p => {
+const stock = getStockProducto(p.id_producto);
+if (stock <= p.punto_reorden) {
+prCount++;
+const sugerido = p.eoq > 0 ? p.eoq : Math.max(p.punto_reorden * 2 - stock, 1);
+tbodyPR += `<tr>
+<td>${esc(p.nombre)}</td>
+<td class="text-danger">${stock}</td>
+<td>${p.punto_reorden}</td>
+<td>${p.eoq > 0 ? p.eoq : '—'}</td>
+<td class="text-success">+${sugerido}</td>
+</tr>`;
+}
+});
+document.getElementById('kpi-pr').textContent = prCount;
+document.getElementById('table-pr').querySelector('tbody').innerHTML = tbodyPR;
+// FEFO
+let vencCount = 0, tbodyFEFO = '';
+const hoyDate = new Date(hoy + 'T00:00:00');
+state.lotes
+.filter(l => l.cantidad > 0)
+.sort((a, b) => a.vencimiento.localeCompare(b.vencimiento))
+.forEach(l => {
+const p = state.productos.find(x => x.id_producto === l.id_producto);
+if (!p) return;
+const fv = new Date(l.vencimiento + 'T00:00:00');
+const diffDays = Math.round((fv - hoyDate) / 86400000);
+let badge;
+if (diffDays < 0) { badge = `<span class="badge b-expired">VENCIDO</span>`; vencCount++; }
+else if (diffDays <= 7) { badge = `<span class="badge b-danger">CRÍTICO</span>`; vencCount++; }
+else if (diffDays <= 30) { badge = `<span class="badge b-warning">PREVENTIVO</span>`; vencCount++; }
+else { badge = `<span class="badge b-success">ÓPTIMO</span>`; }
+tbodyFEFO += `<tr><td>${esc(l.lote)}</td><td>${esc(p.nombre)}</td><td>${esc(l.vencimiento)}</td><td>${l.cantidad}</td><td>${badge}</td></tr>`;
+});
+document.getElementById('kpi-venc').textContent = vencCount;
+document.getElementById('table-fefo').querySelector('tbody').innerHTML = tbodyFEFO;
+renderSatisfaccion();
+}
+// Enter en login
+document.addEventListener('DOMContentLoaded', () => {
+['login-user', 'login-pass'].forEach(id => {
+document.getElementById(id).addEventListener('keydown', e => {
+if (e.key === 'Enter') login();
+});
+});
+});
+</script>
+</body>
+</html>
